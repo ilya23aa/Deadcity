@@ -5238,8 +5238,9 @@ function impSave(file){
   r.readAsText(file);
  }catch(e){try{toast62('Ошибка импорта');}catch(e2){}}}
 (function(){
- var btn=document.getElementById('btnSafeExp'),inp=document.getElementById('inpSafeImp');
+ var btn=document.getElementById('btnSafeExp'),inp=document.getElementById('inpSafeImp'),btn2=document.getElementById('btnSafeImp');
  if(btn)btn.addEventListener('click',expSave);
+ if(btn2)btn2.addEventListener('click',function(){try{inp.click();}catch(e){toast62('Выбор файла недоступен');}});
  if(inp)inp.addEventListener('change',function(){if(inp.files&&inp.files[0])impSave(inp.files[0]);inp.value='';});
 })();
 </script>
