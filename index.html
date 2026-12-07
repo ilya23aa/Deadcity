@@ -123,7 +123,7 @@ h1{margin:0 0 4px;font-size:38px;letter-spacing:3px}
   <div class="rec" id="rec0"></div>
   <div class="stash" id="stashLine"></div>
  </div>
- <div class="ver">МЁРТВЫЙ ГОРОД · v 7.51</div>
+ <div class="ver">МЁРТВЫЙ ГОРОД · v 7.52</div>
 </div>
 
 <div id="pause" class="ovl hidden">
@@ -2308,22 +2308,52 @@ buildSafeLists=function(){
  B.appendChild(wrap);
  saveStash();};</script>
 <script>/* МОД v6.3: быстрая сетка схрона · надёжный выброс · чистка панелей */
+/* v7.52 fix: свайп по предмету прокручивает сетку (с инерцией), тап — действие,
+   удержание 350 мс + потянуть — перетаскивание. На мыши перетаскивание сразу. */
 var drag63=null;
+function drag63GhostAt(x,y){
+ var g=document.createElement('div');
+ g.style.cssText='position:fixed;pointer-events:none;z-index:140;opacity:.85;border:1px solid #fff;border-radius:4px;background:'+itemColV6(drag63.it)+';font-size:9px;color:#fff;width:'+(drag63.s.w*33-4)+'px;height:'+(drag63.s.h*33-4)+'px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px';
+ g.textContent=itemLabelV6(drag63.it,true);document.body.appendChild(g);drag63.ghost=g;
+ drag63.ghost.style.left=(x-drag63.s.w*16)+'px';drag63.ghost.style.top=(y-drag63.s.h*16)+'px';}
+function drag63ScrollBox(el){var p=el.parentNode;
+ while(p&&p!==document.body){var st=null;
+  try{st=getComputedStyle(p);}catch(e){}
+  if(st&&/(auto|scroll)/.test((st.overflowY||'')+(st.overflow||'')))return p;
+  p=p.parentNode;}return null;}
+function drag63Kinetic(el,vx,vy){
+ function step(){el.scrollTop+=vy;el.scrollLeft+=vx;vy*=.93;vx*=.93;
+  if(Math.abs(vy)>1.2||Math.abs(vx)>1.2)requestAnimationFrame(step);}
+ if(Math.abs(vy)>2||Math.abs(vx)>2)requestAnimationFrame(step);}
+document.addEventListener('pointercancel',function(){
+ if(drag63){if(drag63.tid)clearTimeout(drag63.tid);
+  if(drag63.ghost&&drag63.ghost.parentNode)drag63.ghost.parentNode.removeChild(drag63.ghost);
+  drag63=null;}},{passive:true});
 var _cs63=closeShop;
 closeShop=function(){if(typeof closePanelT==='function')closePanelT();_cs63();};
 document.addEventListener('pointermove',function(e){
  if(!drag63)return;
- var dx=e.clientX-drag63.sx,dy=e.clientY-drag63.sy;
- if(!drag63.on&&dx*dx+dy*dy>484){drag63.on=true;
-  var g=document.createElement('div');
-  g.style.cssText='position:fixed;pointer-events:none;z-index:140;opacity:.85;border:1px solid #fff;border-radius:4px;background:'+itemColV6(drag63.it)+';font-size:9px;color:#fff;width:'+(drag63.s.w*33-4)+'px;height:'+(drag63.s.h*33-4)+'px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px';
-  g.textContent=itemLabelV6(drag63.it,true);document.body.appendChild(g);drag63.ghost=g;}
+ if(drag63.scrolling&&drag63.sc){
+  var dsc=drag63.ly-e.clientY,dsx=drag63.lx-e.clientX;
+  drag63.sc.scrollTop+=dsc;drag63.sc.scrollLeft+=dsx;
+  drag63.vy=dsc;drag63.vx=dsx;drag63.ly=e.clientY;drag63.lx=e.clientX;return;}
+ if(!drag63.on){
+  if(drag63.hold){drag63.on=true;drag63GhostAt(e.clientX,e.clientY);}
+  else{
+   var dx=e.clientX-drag63.sx,dy=e.clientY-drag63.sy;
+   if(dx*dx+dy*dy>484){
+    var sc2=drag63.sc;
+    var canSc=sc2&&(sc2.scrollHeight>sc2.clientHeight+4||sc2.scrollWidth>sc2.clientWidth+4);
+    if(drag63.mouse||!canSc){drag63.on=true;drag63GhostAt(e.clientX,e.clientY);}
+    else{drag63.scrolling=true;drag63.vy=0;drag63.vx=0;return;}}}}
  if(drag63.on&&drag63.ghost){
   drag63.ghost.style.left=(e.clientX-drag63.s.w*16)+'px';
   drag63.ghost.style.top=(e.clientY-drag63.s.h*16)+'px';}},{passive:true});
 document.addEventListener('pointerup',function(e){
  if(!drag63)return;var d=drag63;drag63=null;
+ if(d.tid)clearTimeout(d.tid);
  if(d.ghost&&d.ghost.parentNode)d.ghost.parentNode.removeChild(d.ghost);
+ if(d.scrolling){if(d.sc)drag63Kinetic(d.sc,d.vx||0,d.vy||0);return;}
  if(!d.on){gridActions(d.idx);return;}
  var inner=document.getElementById('grid63in');if(!inner)return;
  var rc=inner.getBoundingClientRect();
@@ -2360,7 +2390,7 @@ buildSafeLists=function(){
   e2.textContent='пусто — соберите лут в рейде';A.appendChild(e2);}
  B.innerHTML='';
  var hd=document.createElement('div');hd.className='sub';
- hd.textContent='Схрон · тап — взять · потяните — переставить';
+ hd.textContent='Схрон · тап — взять · свайп — прокрутка · удержание и потянуть — переставить';
  B.appendChild(hd);
  var sc=document.createElement('div');
  sc.style.cssText='max-height:52vh;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;border-radius:8px';
@@ -2373,8 +2403,15 @@ buildSafeLists=function(){
   var d=document.createElement('div');
   d.style.cssText='position:absolute;left:'+(it2.x*33+2)+'px;top:'+(it2.y*33+2)+'px;width:'+(s.w*33-4)+'px;height:'+(s.h*33-4)+'px;border:1px solid rgba(255,255,255,.4);border-radius:4px;background:'+itemColV6(it2)+';font-size:9px;color:#fff;overflow:hidden;text-align:center;padding:2px;cursor:grab;touch-action:none;box-sizing:border-box';
   d.textContent=itemLabelV6(it2,true)+((it2.n||1)>1?'×'+it2.n:'');
-  (function(k2,it3){d.addEventListener('pointerdown',function(ev){ev.preventDefault();
-   drag63={idx:k2,it:it3,s:itemSize(it3),sx:ev.clientX,sy:ev.clientY,ox:it3.x,oy:it3.y,on:false,ghost:null};});})(k,it2);
+  (function(k2,it3){d.addEventListener('pointerdown',function(ev){
+   ev.preventDefault();
+   if(drag63&&drag63.tid)clearTimeout(drag63.tid);
+   drag63={idx:k2,it:it3,s:itemSize(it3),sx:ev.clientX,sy:ev.clientY,ox:it3.x,oy:it3.y,on:false,ghost:null,hold:false,scrolling:false,mouse:ev.pointerType==='mouse',sc:drag63ScrollBox(ev.target),vx:0,vy:0,lx:ev.clientX,ly:ev.clientY,tid:null};
+   if(!drag63.mouse)drag63.tid=setTimeout(function(){
+    if(!drag63||drag63.scrolling)return;
+    drag63.hold=true;
+    try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
+   },350);});})(k,it2);
   inner.appendChild(d);}
  sc.appendChild(inner);B.appendChild(sc);
  saveStash();};</script>
@@ -2791,8 +2828,15 @@ buildSafeLists=function(){
   var d=document.createElement('div');
   d.style.cssText='position:absolute;left:'+(it2.x*33+2)+'px;top:'+(it2.y*33+2)+'px;width:'+(s.w*33-4)+'px;height:'+(s.h*33-4)+'px;border:1px solid rgba(255,255,255,.4);border-radius:4px;background:'+itemColV6(it2)+';font-size:9px;color:#fff;overflow:hidden;text-align:center;padding:2px;cursor:grab;touch-action:none;box-sizing:border-box';
   d.textContent=itemLabelV6(it2,true)+((it2.n||1)>1?'×'+it2.n:'');
-  (function(k2,it3){d.addEventListener('pointerdown',function(ev){ev.preventDefault();
-   drag63={idx:k2,it:it3,s:itemSize(it3),sx:ev.clientX,sy:ev.clientY,ox:it3.x,oy:it3.y,on:false,ghost:null};});})(k,it2);
+  (function(k2,it3){d.addEventListener('pointerdown',function(ev){
+   ev.preventDefault();
+   if(drag63&&drag63.tid)clearTimeout(drag63.tid);
+   drag63={idx:k2,it:it3,s:itemSize(it3),sx:ev.clientX,sy:ev.clientY,ox:it3.x,oy:it3.y,on:false,ghost:null,hold:false,scrolling:false,mouse:ev.pointerType==='mouse',sc:drag63ScrollBox(ev.target),vx:0,vy:0,lx:ev.clientX,ly:ev.clientY,tid:null};
+   if(!drag63.mouse)drag63.tid=setTimeout(function(){
+    if(!drag63||drag63.scrolling)return;
+    drag63.hold=true;
+    try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
+   },350);});})(k,it2);
   inner.appendChild(d);}
  sc.appendChild(inner);B.appendChild(sc);
  saveStash();};</script>
@@ -3094,8 +3138,15 @@ buildSafeLists=function(){
   var d=document.createElement('div');
   d.style.cssText='position:absolute;left:'+(it2.x*33+2)+'px;top:'+(it2.y*33+2)+'px;width:'+(s.w*33-4)+'px;height:'+(s.h*33-4)+'px;border:1px solid rgba(255,255,255,.4);border-radius:4px;background:'+itemColV6(it2)+';font-size:9px;color:#fff;overflow:hidden;text-align:center;padding:2px;cursor:grab;touch-action:none;box-sizing:border-box';
   d.textContent=itemLabelV6(it2,true)+((it2.n||1)>1?'×'+it2.n:'');
-  (function(k2,it3){d.addEventListener('pointerdown',function(ev){ev.preventDefault();
-   drag63={idx:k2,it:it3,s:itemSize(it3),sx:ev.clientX,sy:ev.clientY,ox:it3.x,oy:it3.y,on:false,ghost:null};});})(k,it2);
+  (function(k2,it3){d.addEventListener('pointerdown',function(ev){
+   ev.preventDefault();
+   if(drag63&&drag63.tid)clearTimeout(drag63.tid);
+   drag63={idx:k2,it:it3,s:itemSize(it3),sx:ev.clientX,sy:ev.clientY,ox:it3.x,oy:it3.y,on:false,ghost:null,hold:false,scrolling:false,mouse:ev.pointerType==='mouse',sc:drag63ScrollBox(ev.target),vx:0,vy:0,lx:ev.clientX,ly:ev.clientY,tid:null};
+   if(!drag63.mouse)drag63.tid=setTimeout(function(){
+    if(!drag63||drag63.scrolling)return;
+    drag63.hold=true;
+    try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
+   },350);});})(k,it2);
   inner.appendChild(d);}
  sc.appendChild(inner);B.appendChild(sc);
  saveStash();};</script>
@@ -3348,8 +3399,15 @@ buildSafeLists=function(){
   var d=document.createElement('div');
   d.style.cssText='position:absolute;left:'+(it2.x*33+2)+'px;top:'+(it2.y*33+2)+'px;width:'+(s.w*33-4)+'px;height:'+(s.h*33-4)+'px;border:1px solid rgba(255,255,255,.4);border-radius:4px;background:'+itemColV6(it2)+';overflow:hidden;cursor:grab;touch-action:none;box-sizing:border-box';
   icon10(d,it2,s.w*33-6,s.h*33-6);
-  (function(k2,it3){d.addEventListener('pointerdown',function(ev){ev.preventDefault();
-   drag63={idx:k2,it:it3,s:itemSize(it3),sx:ev.clientX,sy:ev.clientY,ox:it3.x,oy:it3.y,on:false,ghost:null};});})(k,it2);
+  (function(k2,it3){d.addEventListener('pointerdown',function(ev){
+   ev.preventDefault();
+   if(drag63&&drag63.tid)clearTimeout(drag63.tid);
+   drag63={idx:k2,it:it3,s:itemSize(it3),sx:ev.clientX,sy:ev.clientY,ox:it3.x,oy:it3.y,on:false,ghost:null,hold:false,scrolling:false,mouse:ev.pointerType==='mouse',sc:drag63ScrollBox(ev.target),vx:0,vy:0,lx:ev.clientX,ly:ev.clientY,tid:null};
+   if(!drag63.mouse)drag63.tid=setTimeout(function(){
+    if(!drag63||drag63.scrolling)return;
+    drag63.hold=true;
+    try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
+   },350);});})(k,it2);
   inner.appendChild(d);}
  sc.appendChild(inner);B.appendChild(sc);
  saveStash();};
@@ -5075,7 +5133,7 @@ function injectBtn(){
   var n=Date.now();if(n-last<400)return;last=n;openNet();});
  mc.appendChild(b);}
 injectBtn();setInterval(injectBtn,1200);
-try{var vEl=document.querySelector('.ver');if(vEl)vEl.textContent='МЁРТВЫЙ ГОРОД · v 7.51 · ко-оп';}catch(e){}
+try{var vEl=document.querySelector('.ver');if(vEl)vEl.textContent='МЁРТВЫЙ ГОРОД · v 7.52 · ко-оп';}catch(e){}
 window.MG40NET={net:NET,openNet:openNet,startDuo:startDuo,connected:function(){return !!NET.connected;}};
 
 })();
