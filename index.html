@@ -143,6 +143,9 @@ h1{margin:0 0 4px;font-size:38px;letter-spacing:3px}
  </div>
  <div class="mcol">
   <div class="mi" id="btnDump">Разложить всё в схрон</div>
+  <div class="mi" id="btnSafeExp">Сохранить схрон в файл</div>
+  <div class="mi" id="btnSafeImp">Загрузить схрон из файла</div>
+  <input type="file" id="inpSafeImp" accept=".json,application/json" style="display:none">
   <div class="mi" id="btnSafeBack">Назад</div>
  </div>
 </div>
@@ -5202,6 +5205,43 @@ setInterval(function(){injectMode();hookStart();},1200);
   }
 </script>
 
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});}</script>
+<script>/* сохранение схрона в файл · восстановление после переустановки */
+function expSave(){
+ try{
+  var data=JSON.stringify({game:'deadcity',ver:'7.45',eu:Math.floor(EU),stash:stash});
+  var b=new Blob([data],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='deadcity_save_'+(new Date().toISOString().slice(0,10))+'.json';
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e2){}if(a.parentNode)a.parentNode.removeChild(a);},2000);
+  try{toast62('Схрон сохранён в файл «Загрузки»');}catch(e){}
+ }catch(e){try{toast62('Ошибка сохранения: '+e.message);}catch(e2){}}}
+function impSave(file){
+ try{
+  var r=new FileReader();
+  r.onload=function(){
+   try{
+    var o=JSON.parse(r.result);
+    var s=o.stash||o;
+    if(!s.vault||!s.bag)throw new Error('в файле нет схрона');
+    stash.vault=s.vault;stash.bag=s.bag;
+    if(s.bp!==undefined)stash.bp=s.bp;
+    if(s.bc!==undefined)stash.bc=s.bc;
+    if(s.a)stash.a=s.a;
+    if(s.k!==undefined)stash.k=s.k;
+    stash.eu=(typeof o.eu==='number')?o.eu:(s.eu||0);
+    try{EU=stash.eu;}catch(e2){}
+    try{saveStash();}catch(e3){}
+    try{if(typeof buildSafeLists==='function')buildSafeLists();}catch(e4){}
+    try{toast62('Схрон восстановлен: '+stash.vault.length+' предметов');}catch(e5){}
+   }catch(e){try{toast62('Ошибка файла: '+e.message);}catch(e6){}}};
+  r.readAsText(file);
+ }catch(e){try{toast62('Ошибка импорта');}catch(e2){}}}
+(function(){
+ var btn=document.getElementById('btnSafeExp'),inp=document.getElementById('inpSafeImp');
+ if(btn)btn.addEventListener('click',expSave);
+ if(inp)inp.addEventListener('change',function(){if(inp.files&&inp.files[0])impSave(inp.files[0]);inp.value='';});
+})();
+</script>
 </body>
 </html>
