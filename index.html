@@ -123,7 +123,7 @@ h1{margin:0 0 4px;font-size:38px;letter-spacing:3px}
   <div class="rec" id="rec0"></div>
   <div class="stash" id="stashLine"></div>
  </div>
- <div class="ver">МЁРТВЫЙ ГОРОД · v 7.50</div>
+ <div class="ver">МЁРТВЫЙ ГОРОД · v 7.51</div>
 </div>
 
 <div id="pause" class="ovl hidden">
@@ -146,7 +146,7 @@ h1{margin:0 0 4px;font-size:38px;letter-spacing:3px}
   <div class="mi" id="btnDump">Разложить всё в схрон</div>
   <div class="mi" id="btnSafeExp">Сохранить схрон в файл</div>
   <div class="mi" id="btnSafeImp">Загрузить схрон из файла</div>
-  <input type="file" id="inpSafeImp" accept=".json,application/json" style="display:none">
+  <input type="file" id="inpSafeImp" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0">
   <div class="mi" id="btnSafeBack">Назад</div>
  </div>
 </div>
@@ -5075,7 +5075,7 @@ function injectBtn(){
   var n=Date.now();if(n-last<400)return;last=n;openNet();});
  mc.appendChild(b);}
 injectBtn();setInterval(injectBtn,1200);
-try{var vEl=document.querySelector('.ver');if(vEl)vEl.textContent='МЁРТВЫЙ ГОРОД · v 7.50 · ко-оп';}catch(e){}
+try{var vEl=document.querySelector('.ver');if(vEl)vEl.textContent='МЁРТВЫЙ ГОРОД · v 7.51 · ко-оп';}catch(e){}
 window.MG40NET={net:NET,openNet:openNet,startDuo:startDuo,connected:function(){return !!NET.connected;}};
 
 })();
@@ -5220,10 +5220,51 @@ function impSave(file){
    }catch(e){try{toast62('Ошибка файла: '+e.message);}catch(e6){}}};
   r.readAsText(file);
  }catch(e){try{toast62('Ошибка импорта');}catch(e2){}}}
+/* v7.51 fix: загрузка схрона в APK/WebView — окно выбора файла может не открываться.
+   input скрыт через opacity (не display:none — старые WebView игнорируют клик по скрытому input),
+   accept убран: фильтр application/json в некоторых проводниках оставляет пустой список.
+   Если штатный выбор не открылся за 0.9 с — показываем запасную загрузку вставкой текста. */
+function pasteImpOpen(){
+ if(document.getElementById('pasteImp'))return;
+ var o=document.createElement('div');
+ o.id='pasteImp';o.className='ovl';
+ o.style.cssText='z-index:120;background:rgba(2,4,8,.94)';
+ o.innerHTML=
+  '<div class="ovlin" style="padding:16px 18px">'+
+  '<div style="font-size:18px;letter-spacing:3px;color:#fff">ЗАГРУЗКА СХРОНА</div>'+
+  '<div style="max-width:320px;margin:12px auto 0;color:#b9c6cf;font-size:13px;line-height:1.7;text-align:left">'+
+  'Окно выбора файла не открылось (в сборке APK оно может быть отключено). Откройте файл схрона deadcity_save_…json любым текстовым редактором, скопируйте весь его текст и вставьте в поле ниже.</div>'+
+  '<textarea id="pasteImpTa" placeholder="Вставьте сюда содержимое deadcity_save_…json" '+
+  'style="display:block;width:92%;max-width:340px;height:38vh;margin:14px auto 0;background:#0a0d12;color:#dfe4e8;'+
+  'border:1px solid rgba(160,170,180,.4);border-radius:6px;padding:10px;font-family:monospace;font-size:12px;resize:none"></textarea>'+
+  '<div class="mcol">'+
+  '<div class="mi" id="pasteImpGo">Загрузить из текста</div>'+
+  '<div class="mi" id="pasteImpNo">Отмена</div></div></div>';
+ document.body.appendChild(o);
+ var ta=document.getElementById('pasteImpTa');
+ document.getElementById('pasteImpGo').addEventListener('click',function(){
+  var t=(ta.value||'').trim();
+  if(!t){try{toast62('Сначала вставьте текст файла');}catch(e){}return;}
+  try{impSave(new Blob([t],{type:'application/json'}));}catch(e){try{toast62('Ошибка импорта');}catch(e2){}}
+  pasteImpClose();
+ });
+ document.getElementById('pasteImpNo').addEventListener('click',pasteImpClose);
+}
+function pasteImpClose(){var o=document.getElementById('pasteImp');if(o&&o.parentNode)o.parentNode.removeChild(o);}
 (function(){
  var btn=document.getElementById('btnSafeExp'),inp=document.getElementById('inpSafeImp'),btn2=document.getElementById('btnSafeImp');
  if(btn)btn.addEventListener('click',expSave);
- if(btn2)btn2.addEventListener('click',function(){try{inp.click();}catch(e){toast62('Выбор файла недоступен');}});
+ if(btn2)btn2.addEventListener('click',function(){
+  var seen=false;
+  var mark=function(){seen=true;};
+  try{document.addEventListener('visibilitychange',mark);window.addEventListener('blur',mark);}catch(e){}
+  try{inp.addEventListener('change',mark);}catch(e){}
+  try{inp.click();}catch(e){seen=true;}
+  setTimeout(function(){
+   try{document.removeEventListener('visibilitychange',mark);window.removeEventListener('blur',mark);inp.removeEventListener('change',mark);}catch(e){}
+   if(!seen&&!(inp.files&&inp.files.length))pasteImpOpen();
+  },900);
+ });
  if(inp)inp.addEventListener('change',function(){if(inp.files&&inp.files[0])impSave(inp.files[0]);inp.value='';});
 })();
 </script>
