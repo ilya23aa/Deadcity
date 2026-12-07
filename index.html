@@ -122,7 +122,7 @@ h1{margin:0 0 4px;font-size:38px;letter-spacing:3px}
   <div class="rec" id="rec0"></div>
   <div class="stash" id="stashLine"></div>
  </div>
- <div class="ver">МЁРТВЫЙ ГОРОД · v 7.46</div>
+ <div class="ver">МЁРТВЫЙ ГОРОД · v 7.47</div>
 </div>
 
 <div id="pause" class="ovl hidden">
@@ -555,15 +555,15 @@ function spawnZombie(){
   var x=player.x+Math.cos(a)*d,y=player.y+Math.sin(a)*d;
   if(!collideCircle(x,y,18)){
    var diff=Math.min(tPlay/240,1),roll=Math.random(),z;
-   if(tPlay>150&&roll<.05)      z={type:'crawler',hp:12, r:9, spd:150,dmg:8};
-   else if(tPlay>120&&roll<.11) z={type:'spitter',hp:34,r:13,spd:42, dmg:12};
-   else if(tPlay>300&&roll<.16) z={type:'aspid',  hp:55,r:12,spd:128,dmg:16};
-   else if(tPlay>180&&roll<.22) z={type:'clicker',hp:40,r:13,spd:70, dmg:18};
-   else if(tPlay>240&&roll<.28) z={type:'herder', hp:60,r:15,spd:50, dmg:10};
-   else if(tPlay>200&&roll<.34) z={type:'thorn',  hp:50,r:13,spd:60, dmg:15};
-   else if(tPlay>260&&roll<.40) z={type:'bloater',hp:90,r:18,spd:30, dmg:10};
-   else if(roll<.42+diff*.1)    z={type:'brute',  hp:130,r:20,spd:44,dmg:26};
-   else if(roll<.62+diff*.2)    z={type:'runner', hp:24, r:12,spd:112,dmg:9};
+   if(tPlay>60&&roll<.06)       z={type:'crawler',hp:12, r:9, spd:150,dmg:8};
+   else if(tPlay>80&&roll<.12)  z={type:'spitter',hp:34,r:13,spd:42, dmg:12};
+   else if(tPlay>150&&roll<.17) z={type:'aspid',  hp:55,r:12,spd:128,dmg:16};
+   else if(tPlay>90&&roll<.24)  z={type:'clicker',hp:40,r:13,spd:70, dmg:18};
+   else if(tPlay>110&&roll<.30) z={type:'herder', hp:60,r:15,spd:50, dmg:10};
+   else if(tPlay>100&&roll<.37) z={type:'thorn',  hp:50,r:13,spd:60, dmg:15};
+   else if(tPlay>120&&roll<.43) z={type:'bloater',hp:90,r:18,spd:30, dmg:10};
+   else if(roll<.55+diff*.1)    z={type:'brute',  hp:130,r:20,spd:44,dmg:26};
+   else if(roll<.75+diff*.2)    z={type:'runner', hp:24, r:12,spd:112,dmg:9};
    else                         z={type:'walker', hp:34, r:14,spd:56, dmg:14};
    z.x=x;z.y=y;z.spd*=1+Math.min(tPlay/300,.45);z.cd=0;z.wob=Math.random()*TAU;
    if(z.type==='spitter')z.spCd=1.5+Math.random()*2;
@@ -881,10 +881,13 @@ function update(dt){if(window.mgStep)mgStep(dt);
 
  crateT-=dt;
  if(crateT<=0){
-  var unop=0;
-  for(var ci=0;ci<crates.length;ci++)if(!crates[ci].open)unop++;
-  if(unop<4)spawnCrate();
-  crateT=10+Math.random()*8;}
+  var nearUn=0;
+  for(var ci=0;ci<crates.length;ci++){var cc=crates[ci];
+   if(cc.open)continue;
+   var cdx=cc.x-player.x,cdy=cc.y-player.y;
+   if(cdx*cdx+cdy*cdy<1300*1300)nearUn++;}
+  if(nearUn<2)spawnCrate();
+  crateT=8+Math.random()*7;}
 
  spawnT-=dt;
  var target=Math.min(46,7+tPlay/8);
@@ -907,6 +910,7 @@ function update(dt){if(window.mgStep)mgStep(dt);
    score+=z.type==='alpha'?500:z.type==='brute'?40:z.type==='runner'?15:10;
    try{SFX.zdie();}catch(e46b){}}}
   var dxz=player.x-z.x,dyz=player.y-z.y,dz=Math.sqrt(dxz*dxz+dyz*dyz)||1;
+  if(dz>2200){z.dead=true;z.fx46=1;continue;}
   if(z.type==='spitter'){
    z.spCd-=dt;
    if(dz>150&&dz<380&&z.spCd<=0){
@@ -1156,6 +1160,8 @@ function drawZombie(z){
  else if(z.type==='brute'&&z.hp<130){
   ctx.fillStyle='#300';ctx.fillRect(-16,-z.r-9,32,4);
   ctx.fillStyle='#e55';ctx.fillRect(-16,-z.r-9,32*z.hp/130,4);}
+ if(z.fro>0){ctx.fillStyle='rgba(130,200,255,.4)';ctx.beginPath();ctx.arc(0,0,r*1.15,0,TAU);ctx.fill();}
+ if(z.burnT>0){ctx.fillStyle='rgba(255,140,40,.35)';ctx.beginPath();ctx.arc(0,0,r*1.15,0,TAU);ctx.fill();}
  ctx.restore();}
 
 function render(){
@@ -1176,7 +1182,7 @@ function render(){
    var h=hash2(tx,ty);
    ctx.fillStyle=h<.33?'#2c4728':h<.66?'#2e4a2a':'#314f2d';
    ctx.fillRect(X,Y,TILE,TILE);}}
- for(var di=0;di<decals.length;di++){var dc=decals[di];
+ for(var di=0;di<decals.length;di++){var dc=decals[di];if(dc.x<cx-vw/2-40||dc.x>cx+vw/2+40||dc.y<cy-vh/2-40||dc.y>cy+vh/2+40)continue;
   ctx.fillStyle=dc.col;ctx.beginPath();ctx.arc(dc.x,dc.y,dc.r,0,TAU);ctx.fill();}
 /* городская утварь */drawCityProps(x0,x1,y0,y1);
  /* зона эвакуации */
@@ -1196,7 +1202,7 @@ function render(){
   for(var q3=0;q3<list.length;q3++){var bld=list[q3];
    drawBuilding(bld);}}
  /* ящики */
- for(var ci2=0;ci2<crates.length;ci2++){var cr=crates[ci2];
+ for(var ci2=0;ci2<crates.length;ci2++){var cr=crates[ci2];if(cr.x<cx-vw/2-60||cr.x>cx+vw/2+60||cr.y<cy-vh/2-60||cr.y>cy+vh/2+60)continue;
   var near=(cr.x-cx)*(cr.x-cx)+(cr.y-cy)*(cr.y-cy)<130*130;
   ctx.save();ctx.translate(cr.x,cr.y);
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-15,-11,32,28);
@@ -1218,7 +1224,7 @@ function render(){
     ctx.lineWidth=2.5;ctx.strokeRect(-18,-16,36,32);}}
   ctx.restore();}
  /* подбираемые предметы */
- for(var pi2=0;pi2<pickups.length;pi2++){var pk=pickups[pi2];
+ for(var pi2=0;pi2<pickups.length;pi2++){var pk=pickups[pi2];if(pk.x<cx-vw/2-40||pk.x>cx+vw/2+40||pk.y<cy-vh/2-40||pk.y>cy+vh/2+40)continue;
   var bo=Math.sin(pk.ph)*2;
   ctx.save();ctx.translate(pk.x,pk.y+bo);
   if(pk.type==='arm'){var ac=armByCls(pk.cls||1);
@@ -1259,7 +1265,7 @@ if(window.mgDrawFires)mgDrawFires();if(window.mgDrawFires)mgDrawFires();if(windo
   ctx.fillStyle='#c8ff7a';
   ctx.beginPath();ctx.arc(ac2.x-1.5,ac2.y-1.5,2,0,TAU);ctx.fill();}
  /* зомби */
- for(var zi2=0;zi2<zoms.length;zi2++){var z=zoms[zi2];drawZombie(z);}
+ for(var zi2=0;zi2<zoms.length;zi2++){var z=zoms[zi2];if(z.x<cx-vw/2-60||z.x>cx+vw/2+60||z.y<cy-vh/2-60||z.y>cy+vh/2+60)continue;drawZombie(z);}
  ctx.lineWidth=3;
  for(var bi2=0;bi2<bullets.length;bi2++){var bl2=bullets[bi2];
   ctx.strokeStyle=bl2.rifle?'#ffe9a0':'#cfe0ff';
@@ -1271,7 +1277,7 @@ if(window.mgDrawFires)mgDrawFires();if(window.mgDrawFires)mgDrawFires();if(windo
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(tr.x+4,tr.y+5,tr.r,0,TAU);ctx.fill();
   ctx.fillStyle='#1e3d1c';ctx.beginPath();ctx.arc(tr.x,tr.y,tr.r,0,TAU);ctx.fill();
   ctx.fillStyle='#2a5424';ctx.beginPath();ctx.arc(tr.x-tr.r*.25,tr.y-tr.r*.25,tr.r*.65,0,TAU);ctx.fill();}
- for(var pi3=0;pi3<parts.length;pi3++){var pt2=parts[pi3];
+ for(var pi3=0;pi3<parts.length;pi3++){var pt2=parts[pi3];if(pt2.x<cx-vw/2-30||pt2.x>cx+vw/2+30||pt2.y<cy-vh/2-30||pt2.y>cy+vh/2+30)continue;
   ctx.globalAlpha=Math.min(1,pt2.life*2);
   ctx.fillStyle=pt2.col;var sz=pt2.sz||3;
   if(pt2.b){ctx.fillRect(pt2.x-sz*.35,pt2.y-sz*.35,sz*.7,sz*.7);}else ctx.fillRect(pt2.x-sz/2,pt2.y-sz/2,sz,sz);}
@@ -1753,6 +1759,12 @@ function drawZombie(z){
  if(z.type==='spitter')skin='#8fae3f';
  if(z.type==='alpha'){skin='#9a5a4c';shirt='#4a3038';pants='#33262a';hair='#181414';}
  if(z.type==='brute'){skin='#a8b098';shirt='#5a4a5a';hair=null;}
+ if(z.type==='crawler'){skin='#7a9a5a';shirt='#4a6a3a';hair=null;}
+ if(z.type==='aspid'){skin='#b04050';shirt='#701028';hair='#20100f';}
+ if(z.type==='clicker'){skin='#9a86c8';shirt='#5a4a8a';hair='#2a1f3a';}
+ if(z.type==='herder'){skin='#c88a4a';shirt='#8f5a2a';hair='#3a2410';}
+ if(z.type==='thorn'){skin='#c8b050';shirt='#7a6a28';hair='#4a3a10';}
+ if(z.type==='bloater'){skin='#8fce4a';shirt='#5f9a2a';hair=null;}
  var r=z.r;
  ctx.save();ctx.translate(z.x,z.y);
  ctx.fillStyle='rgba(0,0,0,.28)';
@@ -1803,6 +1815,14 @@ function drawZombie(z){
    ctx.beginPath();ctx.moveTo(-r*.3,sp2*r*.4);
    ctx.lineTo(-r*1.25,sp2*r*.75);
    ctx.lineTo(-r*.55,sp2*r*.7);ctx.closePath();ctx.fill();}}
+ if(z.type==='bloater'){ctx.fillStyle='#b8e860';
+  ctx.beginPath();ctx.ellipse(-r*.15,0,r*.58,r*.5,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#e2ff8a';ctx.beginPath();ctx.arc(-r*.2,-r*.1,r*.12,0,TAU);ctx.fill();}
+ if(z.type==='thorn'){ctx.fillStyle='#e8d860';
+  for(var sp46=0;sp46<4;sp46++){var th=-r*.5+sp46*r*.32;
+   ctx.beginPath();ctx.moveTo(th,-r*.5);ctx.lineTo(th+r*.08,-r*.88);ctx.lineTo(th+r*.16,-r*.5);ctx.closePath();ctx.fill();}}
+ if(z.type==='herder'){ctx.fillStyle='#e8a850';
+  ctx.beginPath();ctx.arc(-r*.35,-r*.55,r*.14,0,TAU);ctx.fill();}
  ctx.restore();
  if(z.type==='alpha'){
   ctx.fillStyle='#300';ctx.fillRect(-24,-z.r-12,48,6);
@@ -5166,7 +5186,7 @@ function injectBtn(){
   var n=Date.now();if(n-last<400)return;last=n;openNet();});
  mc.appendChild(b);}
 injectBtn();setInterval(injectBtn,1200);
-try{var vEl=document.querySelector('.ver');if(vEl)vEl.textContent='МЁРТВЫЙ ГОРОД · v 7.46 · ко-оп';}catch(e){}
+try{var vEl=document.querySelector('.ver');if(vEl)vEl.textContent='МЁРТВЫЙ ГОРОД · v 7.47 · ко-оп';}catch(e){}
 window.MG40NET={net:NET,openNet:openNet,startDuo:startDuo,connected:function(){return !!NET.connected;}};
 
 })();
@@ -5282,7 +5302,7 @@ setInterval(function(){injectMode();hookStart();},1200);
 <script>/* сохранение схрона в файл · восстановление после переустановки */
 function expSave(){
  try{
-  var data=JSON.stringify({game:'deadcity',ver:'7.46',eu:Math.floor(EU),stash:stash});
+  var data=JSON.stringify({game:'deadcity',ver:'7.47',eu:Math.floor(EU),stash:stash});
   var b=new Blob([data],{type:'application/json'});
   var a=document.createElement('a');a.href=URL.createObjectURL(b);
   a.download='deadcity_save_'+(new Date().toISOString().slice(0,10))+'.json';
