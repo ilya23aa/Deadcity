@@ -102,6 +102,7 @@ h1{margin:0 0 4px;font-size:38px;letter-spacing:3px}
   <div class="mcol">
    <div class="mi" id="btnStart">В бой</div>
    <div class="mi" id="btnSound">Звук: вкл</div>
+   <div class="mi" id="btnFS">Полный экран</div>
    <div class="mi" id="btnSafe">СХРОН</div>
    <div class="mi" id="btnHelp">Управление</div>
   </div>
@@ -122,7 +123,7 @@ h1{margin:0 0 4px;font-size:38px;letter-spacing:3px}
   <div class="rec" id="rec0"></div>
   <div class="stash" id="stashLine"></div>
  </div>
- <div class="ver">МЁРТВЫЙ ГОРОД · v 7.47</div>
+ <div class="ver">МЁРТВЫЙ ГОРОД · v 7.48</div>
 </div>
 
 <div id="pause" class="ovl hidden">
@@ -677,7 +678,7 @@ function openCrate(c){
   else{player.hp=Math.min(player.maxhp,player.hp+60);txt='Лечебный пакет +60';}
   SFX.pick();}
  setMsg(txt);boom(c.x,c.y,14,c.gold?'#ffd700':'#ffcf6a',3);}
-function boom(x,y,n,col,sz){for(var i=0;i<n;i++)parts.push({x:x,y:y,
+function boom(x,y,n,col,sz){if(parts.length>320)n=0;else if(parts.length+n>320)n=Math.max(0,320-parts.length);for(var i=0;i<n;i++)parts.push({x:x,y:y,
  vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,life:.5+Math.random()*.4,col:col,sz:sz||3});}
 function selectWeapon(i){
  if(i<=0){if(player.wid!=='pm')SFX.click();player.wid='pm';return;}
@@ -841,6 +842,7 @@ function update(dt){if(window.mgStep)mgStep(dt);
  if(caseT<=0){caseT=45+Math.random()*25;spawnCase();}
  for(var p1=0;p1<pickups.length;p1++){var pk=pickups[p1];pk.ph+=dt*3;
   var dxp=pk.x-player.x,dyp=pk.y-player.y;
+  if(!pk.dead&&pk.type!=='bc'&&dxp*dxp+dyp*dyp>1900*1900){pk.dead=true;continue;}
   if(pk.pd)pk.pd-=dt;
   if(!(pk.pd>0)&&dxp*dxp+dyp*dyp<(player.r+16)*(player.r+16)){
    if(pk.type==='arm'){
@@ -890,7 +892,7 @@ function update(dt){if(window.mgStep)mgStep(dt);
   crateT=8+Math.random()*7;}
 
  spawnT-=dt;
- var target=Math.min(46,7+tPlay/8);
+ var target=Math.min(W<700?34:46,7+tPlay/8);
  if(zoms.length<target&&spawnT<=0){spawnZombie();spawnT=Math.max(.3,1.4-tPlay/150);}
 
  for(var i=0;i<zoms.length;i++){var z=zoms[i];
@@ -1478,6 +1480,12 @@ function startGame(){
   for(i5=0;i5<stash.bag.length;i5++){var sbi=stash.bag[i5];
    if(sbi.t==='med'||(ITEMS[sbi.t]&&ITEMS[sbi.t].ammo))hasSup=true;}
   if(hasSup)setMsg('Сумка пуста — возьмите патроны и аптечки в схроне');}
+ if(!document.fullscreenElement&&!document.webkitFullscreenElement){
+  try{var fsEl=document.documentElement;
+   if(fsEl.requestFullscreen)fsEl.requestFullscreen();
+   else if(fsEl.webkitRequestFullscreen)fsEl.webkitRequestFullscreen();
+  }catch(eFS){}
+  setTimeout(applySize,350);}
  showHud();window.state='play';lastT=performance.now();}
 document.addEventListener('visibilitychange',function(){
  if(document.hidden&&window.state==='play')pauseGame();});
@@ -1508,6 +1516,19 @@ bind('btnMenu2',toMenu);
 bind('btnMenu3',toMenu);
 bind('btnSound',toggleSound);
 bind('btnSound2',toggleSound);
+function toggleFS(){
+ try{
+  if(document.fullscreenElement||document.webkitFullscreenElement){
+   if(document.exitFullscreen)document.exitFullscreen();
+   else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+  }else{
+   var el=document.documentElement;
+   if(el.requestFullscreen)el.requestFullscreen();
+   else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+  }
+ }catch(eFS){}
+ setTimeout(applySize,350);}
+bind('btnFS',toggleFS);
 bind('btnPause',pauseGame);
 bind('btnOpen',function(){ if(window.state==='play'&&nearCr)openCrate(nearCr); });
 bind('btnHelp',function(){
@@ -5186,7 +5207,7 @@ function injectBtn(){
   var n=Date.now();if(n-last<400)return;last=n;openNet();});
  mc.appendChild(b);}
 injectBtn();setInterval(injectBtn,1200);
-try{var vEl=document.querySelector('.ver');if(vEl)vEl.textContent='МЁРТВЫЙ ГОРОД · v 7.47 · ко-оп';}catch(e){}
+try{var vEl=document.querySelector('.ver');if(vEl)vEl.textContent='МЁРТВЫЙ ГОРОД · v 7.48 · ко-оп';}catch(e){}
 window.MG40NET={net:NET,openNet:openNet,startDuo:startDuo,connected:function(){return !!NET.connected;}};
 
 })();
@@ -5302,7 +5323,7 @@ setInterval(function(){injectMode();hookStart();},1200);
 <script>/* сохранение схрона в файл · восстановление после переустановки */
 function expSave(){
  try{
-  var data=JSON.stringify({game:'deadcity',ver:'7.47',eu:Math.floor(EU),stash:stash});
+  var data=JSON.stringify({game:'deadcity',ver:'7.48',eu:Math.floor(EU),stash:stash});
   var b=new Blob([data],{type:'application/json'});
   var a=document.createElement('a');a.href=URL.createObjectURL(b);
   a.download='deadcity_save_'+(new Date().toISOString().slice(0,10))+'.json';
